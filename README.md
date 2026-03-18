@@ -89,19 +89,23 @@ Description of DEM model:
 ------------
 
 The provided example corresponds to Granite36 aggregates. 
-All the FISH and run files needs to be imported on a PFC3D project.
+All the FISH and run files needs to be imported on a PFC3D project:
+
+	- model_creation_and_compression.fis
+	- particle_generation.fis
+	- implementations_of_fracture_law.fis
 
 Supplementary files for unixaxial compression test: 
 
 The FISH files contain functions used by the run files. Additional details are provided as comments within the code.
 
-1. "gathered_fish_commands.fis" contains functions of:
+1. "model_creation_and_compression.fis" contains functions of:
    
 		- Creating the confining walls (boundary) 
 		- Controlling the loading head
 		- Running the compression function, which evaluates the model periodically every 1 second of compression time.
 
-2. "gathered_fish_commands_2.fis" contains functions of:
+2. "particle_generation.fis" contains functions of:
    
 		- Generating particles
 		- Defining particle radii according to the references cited above and importing them into the model. 
@@ -122,6 +126,7 @@ This script performs the following steps:
 	- Creates the UGM model
 
 2. G36_file_run_2.p3dat
+   
 		- Loads the UGM model
 		- Performs compression
 		- Saves the 3D model at selected time intervals 
