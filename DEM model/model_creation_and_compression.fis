@@ -1,0 +1,247 @@
+
+;; Related with material vessel geometry
+fish define _mpCylRange( posObj, ptrObj ) ;{i: mv_W, mvWpCyl}
+; Fish range element, returns true if the object (ball or clump) is fully inside the cylinder
+; wall (which has a polygonal cross section in the xy-plane). The objects lie fully inside the
+; cylinder end caps. The wall facets have normals directed toward outside of cylinder.
+  local Rs   ; radius of sphere   (ball or pebble)
+  local posS ; position of sphere (ball or pebble)
+  if type.pointer(ptrObj) == 'ball' then
+    local bp = ptrObj
+    Rs = ball.radius(bp)
+    posS = posObj
+    _mpCylRange = _mpCylRangeSup( posS, Rs ) 
+  else
+    system.error = '_mpCylRange: ptrObj is not a ball or clump.'
+  end_if
+end
+;------------------------------------------------
+fish define _mpCylRangeSup( posS, Rs )
+; PARAM:
+;   posS - position of sphere (ball or pebble)
+;   Rs   - radius of sphere (ball or pebble)
+;
+  ; Test 1: Sphere protrudes from true cylinder.
+  local _dsc = math.sqrt( comp.x(posS)*comp.x(posS) + comp.y(posS)*comp.y(posS) )
+  local Rc = mv_W/2
+  if (_dsc + Rs) > Rc then
+    _mpCylRangeSup = false
+    exit
+  end_if
+  ;
+  ; Test 2: Sphere center is outside of the nearest facet, thus outside of cylinder.
+  local wf = wall.facet.near( posS, mvWpCyl )
+  local Pf = wall.facet.pointnear( wf, posS )
+  local Psf = posS - Pf
+  if math.dot( Psf, wall.facet.normal(wf) ) >= 0.0 then
+    _mpCylRangeSup = false
+    exit
+  end_if
+  ;
+  ; Test 3: Sphere protrudes from the facet.
+  if math.mag(Psf) < Rs then
+    _mpCylRangeSup = false
+    exit
+  end_if
+  ;
+  _mpCylRangeSup = true
+end
+
+fish define _mvMakeWalls
+    
+    local mv_expandFac = 1.0
+    local cylRad = 0.5*mv_W
+    local cylRadEx = cylRad*mv_expandFac*1.0
+    
+    command
+      wall generate id 1 name 'mvCyl' cylinder height [mv_H*mv_expandFac ]                      ...
+                                               radius [cylRad]                                 ...
+                                               cap no no                                       ...
+                                               resolution 0.8
+      wall generate id 2 name 'mvTop' polygon [vector(-cylRadEx,-cylRadEx,1.0*mv_H*mv_expandFac)] ...
+                                                 [vector(-cylRadEx, cylRadEx,1.0*mv_H*mv_expandFac)] ...
+                                                 [vector( cylRadEx, cylRadEx,1.0*mv_H*mv_expandFac)] ...
+                                                 [vector( cylRadEx,-cylRadEx,1.0*mv_H*mv_expandFac)] ...
+                                                 make-planar
+      wall generate id 3 name 'mvBottom'    polygon [vector(-cylRadEx,-cylRadEx, 0*mv_H)] ...
+                                                 [vector(-cylRadEx, cylRadEx, 0*mv_H)] ...
+                                                 [vector( cylRadEx, cylRadEx, 0*mv_H)] ...
+                                                 [vector( cylRadEx,-cylRadEx, 0*mv_H)] ...
+                                                 make-planar
+    end_command
+    mvWpCyl = wall.find(1)
+    mvWp0z  = wall.find(2)
+    mvWp1z  = wall.find(3)
+    
+end
+;; Related with saving history of displacement and reaction forces of the walls
+fish define saving_data
+    command
+        history interval 1000
+        model history name 1 mechanical time-total 
+        wall history name 2 force-contact id 2
+        wall history name 3 force-contact id 3
+        wall history name 4 displacement-z id 2
+        wall history name 6 displacement-z id 3
+    end_command
+end
+;;;;;;;;;;;
+;;;;;;;;;;;;;;;;;;;;
+
+
+fish define trace_movement
+    
+    posz_upper_wall = wall.pos.z(mvWp0z)
+    posz_lower_wall = wall.pos.z(mvWp1z)
+
+end
+
+fish define height_difference
+
+    trace_movement
+    
+    local m = posz_upper_wall-posz_lower_wall
+    local myString = 'Height difference between the indenter and the bottom:  ' + string(m)
+    io.out('-------------------------------------------')
+    io.out(myString)
+    io.out('-------------------------------------------')
+end
+
+fish define trace_each_contact
+
+    local m = 0
+    
+    loop foreach local km contact.list('ball-ball')
+     
+        m = 1 + m  
+        
+    end_loop
+    
+    local myString = 'Number of ball-ball contact is:  ' + string(m)
+    io.out('-------------------------------------------')
+    io.out(myString)
+    io.out('-------------------------------------------')
+end
+
+fish define ball_loop
+  ; loop over balls
+  global nballs = 0
+  loop foreach local b ball.list
+    nballs = nballs + 1
+  endloop
+  ;io.out(string(nballs))
+end
+
+fish define seat_well
+
+    ball_loop
+    local a = float(wall.pos.z(mvWp0z))
+    local c = array.create(1,nballs)
+    local ball_num = 0
+    
+    loop foreach local pb ball.list
+        
+        ball_num = ball_num + 1
+        
+        local b = ball.pos.z(pb)
+        c[1,ball_num] = float(b)
+        
+        
+    end_loop
+    
+    nballs1 = nballs - 1
+    local aa = 0
+    
+    loop for ( i = 1, i <= nballs1, i = i + 1 )
+        
+        max_value_c = math.max(c(1,i), aa)
+        aa = max_value_c
+        
+    end_loop    
+    
+    i = 1
+    
+    loop foreach local pbb ball.list
+    
+        if c(1,i) == aa
+        
+            index_num_max_c = i
+            rad_max_c = ball.radius(pbb)
+            
+        end_if
+        i = i + 1
+    end_loop
+    
+    seat_pos = max_value_c + rad_max_c
+    wall.pos.z(mvWp0z) = string(seat_pos)
+    seat_pos_2 = float(seat_pos)
+    
+    wall.rotation.center(mvWp0z,1) = 0.0
+    wall.rotation.center(mvWp0z,2) = 0.0
+    wall.rotation.center(mvWp0z,3) = seat_pos
+    
+    wall.rotation.center(mvWp1z,1) = 0.0
+    wall.rotation.center(mvWp1z,2) = 0.0
+    wall.rotation.center(mvWp1z,3) = 0.0
+    
+    ;io.out(seat_pos)
+end
+
+
+fish define just_fall
+    
+    wall.vel.z(mvWp0z) = -1.5e-3
+
+end
+
+fish define define_me_tmt_mate
+       
+    time_zero = mech.time.total
+     
+end
+;; Related with creating an array with periodic intervals to evaluate fracture conditions in UGM
+fish define array_me_to_the_universe
+    
+    local dxx = 0.1/velocity_load_head
+    global dxx_value = end_time/dxx
+    global time_array = array.create(1,dxx_value)
+    local dxx_increment = 0.0
+    
+    loop for ( ix = 1, ix <= dxx_value, ix = ix + 1 )
+        
+        time_array(1,ix) = dxx_increment
+        dxx_increment = dxx_increment + dxx
+    end_loop
+    
+    
+end
+;; Related with compression and integarating fracture evaluation
+fish define may_force_be_stable
+       
+    the_time = mech.time.total 
+        
+    wall.vel.z(mvWp0z) = velocity_load_head*(-1e-3)
+    mv_wPoros
+        
+    loop for ( ix = 1, ix <= dxx_value, ix = ix + 1 )
+
+        if the_time > time_array(1,ix) then
+        
+            contact_define
+            contact_define_2
+            burn_baby_burn
+            time_array(1,ix) = end_time*50
+        endif
+
+    end_loop
+
+    ;vel_result = vel_result + mech.timestep
+end
+
+;; Fuction to manually change the loading head's position
+fish define take_it_up_to_notch
+    local wall_pos_top_z = float(wall.pos.z(mvWp0z)) + extra_height 
+    wall.pos.z(mvWp0z) = string(wall_pos_top_z)
+end
+
+

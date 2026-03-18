@@ -1,0 +1,141 @@
+model new
+history delete
+
+;model precision 15
+model title 'Contact models'
+model configure plugin
+model domain extent -0.95 0.95;condition destroy
+model result interval active off
+; Loading the contact model
+program load contactmodelmechanical 'contactmodelmechanical3dhertz_etikan_mod006.dll' 
+
+model orientation-tracking off
+;@origin_directory
+
+[mv_W = 100.0e-3]; The diameter of the cylinder
+[mv_H = 6*150e-3]; The height of the cylinder (arbitrarily long eight is chosen so the particles can be generated inside the confinement without overlapping)
+
+; Example of Granite35 material parameters
+[youngs_mod = 20e9 ]
+[nu = 0.15]
+[shear_mod = youngs_mod/(2 * (1 + nu))]
+
+[density = 2713.7]; kg/m^3
+[dx = 1.0e-3]
+
+[fric_b = 0.7]; friction of particles	
+[fric_w = 0.7]; friction of wall elements
+[rate_weak = 0.3]; weakaning coefficient
+
+[velocity_load_head = 1]; velocity of th loading head [mm/s] 
+[end_time = 25.00/velocity_load_head]; [s]
+[num_of_balls = 411]; numberof the particles
+[num_of_model = 1]
+
+; Name of the model:
+[directory_name = string.build("new_granite36_ss11_16_model_%1_v%2_%3_cr%4_f0.%5_f0.%6",num_of_model,velocity_load_head,num_of_balls,rate_weak,string(fric_b*10),string(fric_w*10))]
+; Call supplemantry files
+program call 'gathered_fish_commands.fis'   suppress
+program call 'gathered_fish_commands_2.fis'   suppress
+program call 'gathered_fish_commands_3_new.fis'   suppress
+
+; Creating walls
+@_mvMakeWalls
+model random 10550; Assigning a random seed
+
+@ball_generation_3; generaating balls
+
+; saving the model after all tha perticles are generated
+[model_name_2 = string.build("stage 1 -  particles are generated - %1",directory_name)]
+model save [model_name_2]
+; Naming the particles:
+ball group 'granite36'
+;Assingning particle properties:
+ball attribute density [density] damp 0.1 range group 'granite36'
+;Assingning contact properties:
+contact cmat default model hertz_etikan_mod ...
+                property rgap 0.0
+;Assingning particle properties:
+ball property 'hz_shear' [shear_mod/1e0] 'hz_poiss' [nu] 'fric' [fric_b] 'hz_mode' 0  range group 'granite36' 
+; Assingning wall element properties
+wall property 'hz_shear' [200*shear_mod/1e0] 'hz_poiss' [nu] 'fric' [fric_w] 'hz_mode' 0
+
+; Cancelling all the possible energies 
+ball attribute force-contact (0.0,0.0,0.0)  moment-contact (0.0,0.0,0.0)
+ball attribute velocity      (0.0,0.0,0.0)  spin           (0.0,0.0,0.0)
+ball attribute force-applied (0.0,0.0,0.0)
+ball fix spin
+; Assignign automatic timestep and a quick run to check if everything is assigned well
+model mechanical timestep automatic
+model cycle 5000
+; Applying gravity then letting all particle fall
+model gravity 9.81
+model solve time 2.0
+
+; Some time different damping ratio or friction values may apply at the beginning to achieve high porosity level. 
+; Once the particleas are settled their damping or friction values are set. 
+ball attribute density [density] damp 0.1 range group 'granite36'
+; Cancelling all the possible energies 
+ball attribute force-contact (0.0,0.0,0.0)  moment-contact (0.0,0.0,0.0)
+ball attribute velocity      (0.0,0.0,0.0)  spin           (0.0,0.0,0.0)
+ball attribute force-applied (0.0,0.0,0.0)
+ball fix spin
+; Letting the UGM settling again. 
+model solve time 1.0
+; Saving the model after tha perticles are settled on the bottom og the confinement
+[model_name_2 = string.build("stage 2 - The Fall - %1",directory_name)]
+model save [model_name_2]
+; Puttting the loading head on top of the UGM
+@seat_well
+; Cancelling all the possible energies 
+model clean
+ball attribute force-contact (0.0,0.0,0.0)  moment-contact (0.0,0.0,0.0)
+ball attribute velocity      (0.0,0.0,0.0)  spin           (0.0,0.0,0.0)
+ball attribute force-applied (0.0,0.0,0.0)
+ball fix spin
+
+; Compressing the UGM until particles settle
+; all the compression steps are not necessarily needed sometimes, the UGM starts giving reaction force faster
+model solve time 0.3 fish-halt @just_fall
+
+[model_name_3 = string.build("stage 3.0 - %1",directory_name)]
+model save [model_name_3]
+
+model solve time 0.3 fish-halt @just_fall
+
+[model_name_3 = string.build("stage 3.1 - %1",directory_name)]
+model save [model_name_3]
+
+model solve time 0.5 fish-halt @just_fall
+
+[model_name_3 = string.build("stage 3.2 - %1",directory_name)]
+model save [model_name_3]
+
+model solve time 0.5 fish-halt @just_fall
+
+[model_name_3 = string.build("stage 3.3 - %1",directory_name)]
+model save [model_name_3]
+
+model solve time 0.5 fish-halt @just_fall
+
+[model_name_3 = string.build("stage 3.4 - %1",directory_name)]
+model save [model_name_3]
+
+model solve time 0.5 fish-halt @just_fall
+
+[model_name_3 = string.build("stage 3.5 - %1",directory_name)]
+model save [model_name_3]
+
+; Once the UGM is created at a designated preloading or stars giving away reaction forces, possible energies are cancelled again
+
+ball attribute force-contact (0.0,0.0,0.0)  moment-contact (0.0,0.0,0.0)
+ball attribute velocity      (0.0,0.0,0.0)  spin           (0.0,0.0,0.0)
+ball attribute force-applied (0.0,0.0,0.0)
+ball fix spin
+
+; Setting the loading head and all other wall elements velocity t zero
+wall attribute velocity      (0.0,0.0,0.0)
+; Saving the model
+[model_name_5 = string.build("stage 5 - before actual load %1",directory_name)]
+model save [model_name_5]
+

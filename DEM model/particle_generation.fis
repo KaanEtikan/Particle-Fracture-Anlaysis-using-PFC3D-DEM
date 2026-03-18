@@ -1,0 +1,74 @@
+fish define write_num_of_balls
+    ball_loop
+    local IO_READ  = 0
+    local IO_WRITE = 1
+    local IO_FISH  = 0
+    local IO_ASCII = 1
+    filename3 = 'num_of_balls.txt'
+    local aa = array.create(2,1)
+    aa(1,1) = float(nballs)
+    aa(2,1) = float(nballs)
+    file.open(filename3, IO_WRITE, IO_ASCII)
+    file.write(aa,2)
+    file.close
+    
+    io.out(aa)
+end
+
+fish define ball_generation_3
+
+    local array_size = 411*51
+    big_matrix1 = array.create(array_size,1)
+    file.open('forces_granite36_singlesize_11_16_1_reeditted.txt', 0, 1)
+    file.read(big_matrix1, array_size)
+    file.close
+    
+;    io.out(big_matrix(1,1))
+;    io.out(type(big_matrix(1,1)))
+
+    j = 1
+    new_radius = array.create(array_size/51,1)
+    loop for ( i = 1, i <= 411*51, i = i + 51 )
+        
+        
+        new_radius[j,1] = float(big_matrix1(i,1))
+        j += 1
+        
+        
+    end_loop
+
+    arbitrary_num = 2
+    
+    loop for ( i = 1, i <= arbitrary_num, i = i + 1 )
+    
+        ball_rad = new_radius(i,1) * 1e-3
+        ball_counter = int(ball.num)
+        
+        command
+            ball generate ...
+                radius [float(ball_rad)] ...
+                number 1 ...
+                group 'vatnsskard'...
+                ...;
+                box  [-mv_W/2] [mv_W/2] [-mv_W/2] [mv_W/2] 0.0 [mv_H] ...
+                range cylinder end-1 (0.0, 0.0, 0.0) ...
+                                end-2 (0.0, 0.0, [ mv_H ]) ...
+                                   radius [mv_W/2 ] ...
+                                   fish @_mpCylRange
+        end_command
+        
+        if  arbitrary_num < array_size
+
+            arbitrary_num = arbitrary_num + 1
+
+        end_if
+        
+        if ball.num  = ball_counter
+            i = i - 1
+        end_if
+        
+        
+    end_loop
+
+end
+

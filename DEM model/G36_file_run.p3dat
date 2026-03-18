@@ -1,0 +1,204 @@
+model new
+history delete
+; Loading the UGM model
+model restore 'stage 2 - The Fall - new_granite36_ss11_16_model_0_v1_411_cr0.3_f0.7_f0.7'
+; Loading the contact model (This not necassary if this model is used from the very begiing of the the UGM creation)  
+program load contactmodelmechanical 'contactmodelmechanical3dhertz_etikan_mod006.dll' 
+
+[youngs_mod = 20e9 ]
+[nu = 0.15]
+[shear_mod = youngs_mod/(2 * (1 + nu))]
+
+[density = 2713.7]; kg/m^3
+[dx = 1.0e-3]
+
+[fric_b = 0.7]; friction of particles	
+[fric_w = 0.7]; friction of wall elements
+[rate_weak = 0.3]; weakaning coefficient
+
+[velocity_load_head = 1]; velocity of th loading head [mm/s] 
+[end_time = 25.00/velocity_load_head]; [s]
+[num_of_model = 2];  
+
+; Name of the model:
+[directory_name = string.build("dx_auto_ss_ModelC_granite36_%1_v%2_%3_cr%4_f0.%5_f0.%6",num_of_model,velocity_load_head,num_of_balls,rate_weak,string(fric_b*10),string(fric_w*10))]
+
+; Asiigning a random seed:
+model random 10200
+; Call supplemantry files
+program call 'model_creation_and_compression.fis'   suppress
+program call 'particle_generation.fis'   suppress
+program call 'implementations_of_fracture_law.fis'   suppress
+
+; Naming the particles:
+ball group 'granite36'
+;Assingning particle properties:
+ball attribute density [density] damp 0.1
+ball property 'hz_shear' [shear_mod] 'hz_poiss' [nu] 'fric' [fric_b]  'hz_mode' 0 range group 'granite36'
+; Assingning wall elementproperties
+wall property 'hz_shear' [200*shear_mod] 'hz_poiss' [nu] 'fric' [fric_w] 'hz_mode' 0
+wall attribute velocity      (0.0,0.0,0.0)
+
+; Letting the model set for a short while (more cycles may be needed depending on the model)
+model cycle 40000
+;saving the before compression
+[model_name_5 = string.build("stage 5 - before actual load %1",directory_name)]
+model save [model_name_5]
+
+; Cancelling all the possible energies 
+ball attribute force-contact (0.0,0.0,0.0)  moment-contact (0.0,0.0,0.0)
+ball attribute velocity      (0.0,0.0,0.0)  spin           (0.0,0.0,0.0)
+ball attribute force-applied (0.0,0.0,0.0)
+ball fix spin
+
+% Calling functions to create history for the reaction forces of the walls, a time matrix to evaluate the fracture conditions of UGM periodically
+@saving_data
+@array_me_to_the_universe
+@out_of_necessity
+
+; Setting the time to zero
+model mechanical time-total 0.0
+
+; Running the compression,
+; In this example it is saved every 1 computed second.
+; Depending on the necessary run time, a new running blocks ma be deleted or added. 
+model solve time [end_time/25] fish-call -1.0 @may_force_be_stable 
+;
+[model_name_6 = string.build("stage 6.0 - final_1 %1",directory_name)]
+model save [model_name_6]
+
+model solve time [end_time/25] fish-call -1.0 @may_force_be_stable 
+;
+[model_name_7 = string.build("stage 6.1 - final_1 %1",directory_name)]
+model save [model_name_7]
+
+model solve time [end_time/25] fish-call -1.0 @may_force_be_stable 
+;
+[model_name_6 = string.build("stage 6.2 - final_1 %1",directory_name)]
+model save [model_name_6]
+
+model solve time [end_time/25] fish-call -1.0 @may_force_be_stable 
+;
+[model_name_7 = string.build("stage 6.3 - final_1 %1",directory_name)]
+model save [model_name_7]
+
+model solve time [end_time/25] fish-call -1.0 @may_force_be_stable 
+;
+[model_name_7 = string.build("stage 6.4 - final_2 %1",directory_name)]
+model save [model_name_7]
+
+model solve time [end_time/25] fish-call -1.0 @may_force_be_stable 
+;
+[model_name_6 = string.build("stage 6.5 - final_1 %1",directory_name)]
+model save [model_name_6]
+
+model solve time [end_time/25] fish-call -1.0 @may_force_be_stable 
+;
+[model_name_7 = string.build("stage 6.6 - final_1 %1",directory_name)]
+model save [model_name_7]
+
+model solve time [end_time/25] fish-call -1.0 @may_force_be_stable 
+;
+[model_name_6 = string.build("stage 6.7 - final_1 %1",directory_name)]
+model save [model_name_6]
+
+model solve time [end_time/25] fish-call -1.0 @may_force_be_stable 
+;
+[model_name_7 = string.build("stage 6.8 - final_1 %1",directory_name)]
+model save [model_name_7]
+
+model solve time [end_time/25] fish-call -1.0 @may_force_be_stable 
+;
+[model_name_7 = string.build("stage 6.9 - final_2 %1",directory_name)]
+model save [model_name_7]
+
+model solve time [end_time/25] fish-call -1.0 @may_force_be_stable 
+;
+[model_name_6 = string.build("stage 6.10 - final_1 %1",directory_name)]
+model save [model_name_6]
+
+model solve time [end_time/25] fish-call -1.0 @may_force_be_stable 
+;
+[model_name_7 = string.build("stage 6.11 - final_1 %1",directory_name)]
+model save [model_name_7]
+
+model solve time [end_time/25] fish-call -1.0 @may_force_be_stable 
+;
+[model_name_6 = string.build("stage 6.12 - final_1 %1",directory_name)]
+model save [model_name_6]
+
+model solve time [end_time/25] fish-call -1.0 @may_force_be_stable 
+;
+[model_name_7 = string.build("stage 6.13 - final_1 %1",directory_name)]
+model save [model_name_7]
+
+model solve time [end_time/25] fish-call -1.0 @may_force_be_stable 
+;
+[model_name_7 = string.build("stage 6.14 - final_2 %1",directory_name)]
+model save [model_name_7]
+
+model solve time [end_time/25] fish-call -1.0 @may_force_be_stable 
+;
+[model_name_6 = string.build("stage 6.15 - final_1 %1",directory_name)]
+model save [model_name_6]
+
+model solve time [end_time/25] fish-call -1.0 @may_force_be_stable 
+;
+[model_name_7 = string.build("stage 6.16 - final_1 %1",directory_name)]
+model save [model_name_7]
+
+model solve time [end_time/25] fish-call -1.0 @may_force_be_stable 
+;
+[model_name_6 = string.build("stage 6.17 - final_1 %1",directory_name)]
+model save [model_name_6]
+
+model solve time [end_time/25] fish-call -1.0 @may_force_be_stable 
+;
+[model_name_7 = string.build("stage 6.18 - final_1 %1",directory_name)]
+model save [model_name_7]
+
+model solve time [end_time/25] fish-call -1.0 @may_force_be_stable 
+;
+[model_name_7 = string.build("stage 6.19 - final_2 %1",directory_name)]
+model save [model_name_7]
+
+model solve time [end_time/25] fish-call -1.0 @may_force_be_stable 
+;
+[model_name_6 = string.build("stage 6.20 - final_1 %1",directory_name)]
+model save [model_name_6]
+
+model solve time [end_time/25] fish-call -1.0 @may_force_be_stable 
+;
+[model_name_7 = string.build("stage 6.21 - final_1 %1",directory_name)]
+model save [model_name_7]
+
+model solve time [end_time/25] fish-call -1.0 @may_force_be_stable 
+;
+[model_name_6 = string.build("stage 6.22 - final_1 %1",directory_name)]
+model save [model_name_6]
+
+model solve time [end_time/25] fish-call -1.0 @may_force_be_stable 
+;
+[model_name_7 = string.build("stage 6.23 - final_1 %1",directory_name)]
+model save [model_name_7]
+
+model solve time [end_time/25] fish-call -1.0 @may_force_be_stable 
+;
+[model_name_7 = string.build("stage 6.24 - final_2 %1",directory_name)]
+model save [model_name_7]
+
+; Exporting the history data
+[history_name_1 = string.build("%1 mech_time.txt",directory_name)]
+[history_name_2 = string.build("%1 top_wall_contact_force.txt",directory_name)]
+[history_name_3 = string.build("%1 bottom_wall_contact_force.txt",directory_name)]
+[history_name_4 = string.build("%1 top_wall_displacement.txt",directory_name)]
+[history_name_5 = string.build("%1 porosity.txt",directory_name)]
+
+history export 1 file [history_name_1]
+history export 2 file [history_name_2]
+history export 3 file [history_name_3]
+history export 4 file [history_name_4]
+history export 5 file [history_name_5]
+
+; Exporing number of the particles used in the model
+@write_num_of_balls
