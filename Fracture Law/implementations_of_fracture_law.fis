@@ -1,0 +1,269 @@
+; All related with contact and weakining factor
+
+fish define out_of_necessity
+
+    num_of_contact_bb = 0
+    num_of_contact_bf = 0
+    
+    loop foreach local pa contact.list('ball-ball')
+        num_of_contact_bb += 1  
+    end_loop
+    
+    loop foreach local pb contact.list('ball-facet')
+        num_of_contact_bf += 1  
+    end_loop
+    
+    array_size_1 = num_of_contact_bb*10
+    array_size_2 = num_of_contact_bf*10
+    
+    
+    fc_array_bb = array.create(array_size_1,5)
+    fc_array_bf = array.create(array_size_2,2)
+                    
+    ij = 1
+    ijk = 1
+
+    crit_force_data = 0
+    local array_size = 3000
+    crit_force_data = array.create(array_size,1)
+    file.open('force_data_ss_g36_seed_1_v1.txt', 0, 1)
+    file.read(crit_force_data, array_size)
+    file.close
+    c_force_index = 1
+end
+
+fish define contact_define
+    
+    loop foreach local pbb contact.list.all
+                                                
+        if contact.group(pbb) # 'Default=assigned' then
+            contact.group(pbb) = 'unassigned'
+        end_if              
+                                                
+    end_loop
+    
+        
+    loop foreach local pbc contact.list('ball-ball')
+                                                    
+        if contact.group(pbc) = 'Default=unassigned' then
+                                
+                                
+            F_c =  crit_force_data(c_force_index,1)
+            F_c1 = crit_force_data(c_force_index+1,1)
+            c_force_index = c_force_index + 2
+            ;io.out(F_c)
+            fc_array_bb[ij,1] = float(F_c)
+            fc_array_bb[ij,2] = float(F_c1)
+            fc_array_bb[ij,3] = contact.id(pbc)
+            fc_array_bb[ij,4] = ball.id(contact.end1(pbc))
+            fc_array_bb[ij,5] = ball.id(contact.end2(pbc))
+            ;io.out(pbc)
+            contact.group(pbc) = 'assigned'
+            
+            ij += 1
+            
+        end_if
+        
+    end_loop
+    
+    
+    loop foreach local pbk contact.list('ball-facet')
+                                            
+        if contact.group(pbk) = 'Default=unassigned' then
+            
+            local rr_1 = ball.radius(contact.end1(pbk))
+                        
+            F_c = crit_force_data(c_force_index,1)
+            c_force_index = c_force_index + 1
+            ;io.out(F_c)
+            fc_array_bf[ijk,1] = float(F_c)
+            fc_array_bf[ijk,2] = contact.id(pbk)
+            
+            ;io.out(pbk)
+            contact.group(pbk) = 'assigned'
+            
+            ijk += 1
+            
+        end_if
+        
+    end_loop
+    
+end
+
+fish define contact_define_2
+    
+    
+    loop foreach local pbm contact.list('ball-ball')
+                                        
+        loop for ( i = 1, i <= array_size_1, i = i + 1 )
+                
+            if contact.id(pbm) = fc_array_bb(i,3) then
+                
+                Crit_force = fc_array_bb(i,1)
+                Crit_force1 = fc_array_bb(i,2)
+                exit loop
+                
+            end_if
+            
+        end_loop
+        
+        local aaab = contact.force.normal(pbm)
+        local aaac = float(aaab)
+        local aaad = contact.prop(pbm, 'hz_shear')
+        local aaaj = ball.group(contact.end1(pbm))
+        local aaak = ball.group(contact.end2(pbm))
+        
+        if aaaj = 'Default=granite36' then
+            if aaac > Crit_force then;& aaad = shear_mod then
+                 
+                ball.group(contact.end1(pbm)) = 'weak material'
+                    
+                ball.prop(contact.end1(pbm),'hz_shear') = shear_mod*rate_weak
+                    
+            end_if
+        end_if
+        
+        if aaak = 'Default=granite36' 
+            if aaac > Crit_force1 then;& aaad = shear_mod 
+                 
+                ball.group(contact.end2(pbm)) = 'weak material'
+                    
+                ball.prop(contact.end2(pbm),'hz_shear') = shear_mod*rate_weak
+                    
+            end_if
+        end_if
+            
+    end_loop
+    
+;    
+    loop foreach local pbn contact.list('ball-facet')
+                                        
+        loop for ( i = 1, i <= array_size_2, i = i + 1 )
+                
+            if contact.id(pbn) = fc_array_bf(i,2) then
+                
+                Crit_force_bf = fc_array_bf(i,1)
+                
+                exit loop
+            end_if
+            
+        end_loop
+        local aab = contact.force.normal(pbn)
+        local aac = float(aab)
+        local aad = contact.prop(pbn, 'hz_shear')
+        local aaj = ball.group(contact.end1(pbn))
+        
+        if aaj = 'Default=granite36' then
+            if aac > Crit_force_bf then;& aad = shear_mod 
+                 
+                ball.group(contact.end1(pbn)) = 'weak material'
+                
+                ball.prop(contact.end1(pbn),'hz_shear') = shear_mod*rate_weak
+
+            end_if
+        end_if
+              
+    end_loop
+    
+end
+
+fish define burn_baby_burn
+    
+    local IO_READ  = 0
+    local IO_WRITE = 1
+    local IO_FISH  = 0
+    local IO_ASCII = 1
+    
+    local kjs = 1 + the_time
+    
+    thingy = array.create(array_size_1,1)
+    thingy_2 = array.create(array_size_2,1)
+    
+    ijx = 0
+    
+    loop foreach local bmm contact.list('ball-ball')
+    
+        ijx += 1
+        
+        thingy1 = contact.id(bmm)
+;        thingy[ijx,1] = float(thingy1)
+        thingy2 = ball.radius(contact.end1(bmm))
+;        thingy2 = float(thingy2);
+        thingy3 = ball.radius(contact.end2(bmm))
+;        thingy3 = float(thingy3)
+        thingy4 = ball.group(contact.end1(bmm))
+;        thingy[ijx,4] = thingy4
+        thingy5 = ball.group(contact.end2(bmm))
+;        thingy[ijx,5] = thingy5
+        thingy6 = contact.force.normal(bmm)
+;        thingy6 = float(thingy6[1])
+        
+        loop for ( i = 1, i <= array_size_1, i = i + 1 )
+                
+            if contact.id(bmm) = fc_array_bb(i,3) then
+                thingy7 = fc_array_bb(i,1)
+                thingy8 = fc_array_bb(i,2)
+                exit loop
+            end_if
+            
+        end_loop
+
+        thingy9 = ball.id(contact.end1(bmm))
+;       
+        thingy10 = ball.id(contact.end2(bmm))
+        
+        thingy11 = contact.gap(bmm)
+        
+        thingy[ijx,1] = string.build("%1, %2, %3, %4, %5, %6, %7, %8, %9, %10, %11", thingy1, thingy2, thingy3, thingy4, thingy5, thingy6, thingy7, thingy8, thingy9, thingy10, thingy11)
+        
+    end_loop
+
+    string_thy_name_9 = string.build('the_osman_after_bb%1.txt',kjs)
+    filename_9 = string_thy_name_9
+    file.open(filename_9, IO_WRITE, IO_ASCII)
+    file.write(thingy,ijx)
+    file.close
+    
+    ijx = 0
+    
+    loop foreach local bmc contact.list('ball-facet')
+    
+        ijx += 1
+        
+        thingy1 = contact.id(bmc)
+;        thingy[ijx,1] = float(thingy1)
+        thingy2 = ball.radius(contact.end1(bmc))
+;        thingy2 = float(thingy2);
+        thingy3_5 = wall.facet.wall(contact.end2(bmc))
+        thingy3 = wall.name(thingy3_5)
+;        thingy3 = float(thingy3)
+        thingy4 = ball.group(contact.end1(bmc))
+;        thingy[ijx,4] = thingy4
+        thingy6 = contact.force.normal(bmc)
+;        thingy6 = float(thingy6[1])
+        
+        
+        loop for ( i = 1, i <= array_size_2, i = i + 1 )
+                
+            if contact.id(bmc) = fc_array_bf(i,2) then
+                thingy7 = fc_array_bf(i,1)
+                exit loop
+            end_if
+            
+        end_loop
+        
+        thingy8 = ball.id(contact.end1(bmc))
+        
+        thingy9 = contact.gap(bmc)
+        
+        thingy_2[ijx,1] = string.build("%1, %2, %3, %4, %5, %6, %7, %8", thingy1, thingy2, thingy3, thingy4, thingy6, thingy7, thingy8, thingy9)
+        
+    end_loop
+
+    string_thy_name_10 = string.build('the_osman_after_bf%1.txt',kjs)
+    filename_10 = string_thy_name_10
+    file.open(filename_10, IO_WRITE, IO_ASCII)
+    file.write(thingy_2,ijx)
+    file.close
+    
+end
