@@ -1,4 +1,4 @@
-# Particle-Fracture-Anlaysis-using-PFC3D-DEM
+# Particle-Fracture-Analysis-using-PFC3D-DEM
 README
 ======
 
