@@ -15,6 +15,7 @@ The main purpose of this repository is to present the numerical implementations 
 	- particle fracture law, implemented using FISH scripting in PFC3D.
 
 These models are used for particle interaction, contact-induced damage, and particle fracture within UGMs in DEM simulations.
+The data obtained for 'no-fracture model' can be found in the following link: https://doi.org/10.5878/9qam-fe18 
 
 To demonstrate the application of these models, an example simulation of a confined uniaxial monotonic compression tests on UGM is included. 
 The example material consists of Granite36 aggregates, and the provided scripts reproduce the particle generation, confinement, loading procedure, and data extraction used in the DEM analysis.
